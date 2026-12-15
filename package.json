@@ -1,6 +1,6 @@
 {
-  "name": "your-service-name-goes-here",
-  "description": "Rapidly create prototypes of the NHS App",
+  "name": "nhsapp-prototype-gp-error-screens",
+  "description": "Prototype of uplifted GP appointments error screens for the NHS App",
   "main": "app.js",
   "type": "module",
   "scripts": {

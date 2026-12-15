@@ -1,6 +1,9 @@
 // External dependencies
 import express from 'express'
 
+// Local dependencies
+import { steps, codes, groups, olcLink } from './data/gp-error-screens.js'
+
 const router = express.Router()
 
 
@@ -47,6 +50,51 @@ router.post('/family-and-carer-access/:nhsNumber/switch', (req, res) => {
   data.currentlyActingOnBehalfOfNhsNumber = person.nhsNumber
 
   res.redirect('/')
+})
+
+// GP appointments error screens
+router.get('/gp-errors', (req, res) => {
+  res.render('gp-errors/index', { steps, codes })
+})
+
+// A code only has screens for the steps where it occurs
+const hasScreen = (step, code) =>
+  steps[step] && codes[code] && (!codes[code].steps || codes[code].steps.includes(step))
+
+const noCancellationFollowOn = (step, code) =>
+  step === 'cancel' && ['400', '500', '502', '504'].includes(code)
+
+const renderError = (res, step, code, followOn, olcIntegrated = true) => {
+  res.render('gp-errors/error', {
+    step,
+    errorCode: code,
+    codeInfo: codes[code],
+    stepInfo: steps[step],
+    group: groups[codes[code].group],
+    olcLink,
+    followOn,
+    olcIntegrated
+  })
+}
+
+router.get('/gp-errors/:step/:code', (req, res, next) => {
+  const { step, code } = req.params
+  if (!hasScreen(step, code)) return next()
+  renderError(res, step, code, false, req.query.olc !== 'not-integrated')
+})
+
+// "Try again" can only be used once, then the follow-on error screen is shown
+router.post('/gp-errors/:step/:code/retry', (req, res, next) => {
+  const { step, code } = req.params
+  if (noCancellationFollowOn(step, code)) return next()
+  const olcQuery = req.query.olc === 'not-integrated' ? '?olc=not-integrated' : ''
+  res.redirect(`/gp-errors/${step}/${code}/still${olcQuery}`)
+})
+
+router.get('/gp-errors/:step/:code/still', (req, res, next) => {
+  const { step, code } = req.params
+  if (!hasScreen(step, code) || noCancellationFollowOn(step, code)) return next()
+  renderError(res, step, code, true, req.query.olc !== 'not-integrated')
 })
 
 // Add your routes here - above the export default line

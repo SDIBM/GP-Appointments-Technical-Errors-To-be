@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+
+{% set section = "Home" %}
+{% set pageName = "Appointment error screens" %}
+{% set lowercaseApp = true %}
+
+{% block pageTitle %}{{ pageName }} – NHS app{% endblock %}
+
+{% block content %}
+  <h1 class="nhsuk-heading-l">{{ pageName }}</h1>
+  <p>Draft prototypes of the technical error screens, using the
+    <a href="https://design-system.nhsapp.service.nhs.uk/patterns/error-page/">NHS app error screen pattern</a>.
+    Each link shows the first error screen. Where it has "Try again", selecting it shows the follow-on screen.</p>
+
+  <table class="nhsuk-table">
+    <thead class="nhsuk-table__head">
+      <tr class="nhsuk-table__row">
+        <th class="nhsuk-table__header" scope="col">Code</th>
+        {% for key, s in steps %}
+          <th class="nhsuk-table__header" scope="col">{{ s.label }}</th>
+        {% endfor %}
+        <th class="nhsuk-table__header" scope="col">Notes</th>
+      </tr>
+    </thead>
+    <tbody class="nhsuk-table__body">
+      {% for errorCode, c in codes %}
+        <tr class="nhsuk-table__row">
+          <th class="nhsuk-table__cell" scope="row">{{ errorCode }}</th>
+          {% for key, s in steps %}
+            <td class="nhsuk-table__cell">
+              {% if (key == 'slots' or key == 'book') and (not c.steps or key in c.steps) %}
+                <a href="/gp-errors/{{ key }}/{{ errorCode }}">With OLC</a><br>
+                <a href="/gp-errors/{{ key }}/{{ errorCode }}?olc=not-integrated">Without OLC</a>
+              {% elif not c.steps or key in c.steps %}<a href="/gp-errors/{{ key }}/{{ errorCode }}">View</a>{% else %}–{% endif %}
+            </td>
+          {% endfor %}
+          <td class="nhsuk-table__cell">{{ c.note }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

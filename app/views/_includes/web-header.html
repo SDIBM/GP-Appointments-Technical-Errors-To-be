@@ -1,13 +1,13 @@
 {{ header({
   service: {
-    text: "App",
+    text: "app" if lowercaseApp else "App",
     href: "/"
   },
   account: {
     classes: "nhsapp-u-hide-until-tablet",
     items: [
       {
-        text: "App help",
+        text: "app help" if lowercaseApp else "App help",
         href: "#"
       },
       {

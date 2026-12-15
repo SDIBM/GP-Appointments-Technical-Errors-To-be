@@ -1,0 +1,116 @@
+{% extends "layout.html" %}
+
+{% set section = "Home" %}
+{% set lowercaseApp = true %}
+{% set pageName = ("There is still a problem " if followOn else "There is a problem ") + stepInfo.doing %}
+
+{% block pageTitle %}{{ pageName }} – NHS app{% endblock %}
+
+{% block beforeContent %}
+  {% if step == 'book' and errorCode in ['400', '500', '502', '504'] %}
+    {{ backLink({
+      href: "/gp-errors",
+      text: "Back",
+      classes: "nhsuk-link--no-underline"
+    }) }}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="nhsuk-grid-row">
+    <div class="nhsuk-grid-column-two-thirds">
+
+      <h1 class="nhsuk-u-margin-bottom-5">{{ pageName }}</h1>
+
+      {% set checkStrong = group.checkOutcome == 'strong' and stepInfo.writes %}
+      {% set showRetry = group.retry and not stepInfo.writes and not followOn %}
+      {% set showRequestCard = olcIntegrated and (step == 'book' or step == 'slots') %}
+      {% set retryQuery = '?olc=not-integrated' if not olcIntegrated else '' %}
+
+      {% if errorCode == '599' %}
+        {% if showRetry %}
+          <p>This may be a temporary problem.</p>
+          <form method="post" action="/gp-errors/{{ step }}/{{ errorCode }}/retry{{ retryQuery }}">
+            {{ button({
+              text: "Try again",
+              classes: "nhsuk-button--secondary nhsapp-button nhsuk-u-margin-top-3"
+            }) }}
+          </form>
+        {% else %}
+          {% if stepInfo.writes %}
+            <p>{{ stepInfo.notDone }}</p>
+          {% endif %}
+          {% if step == 'cancel' %}
+            <p>This may be a temporary problem.</p>
+            <p>Log out and log back in, then try cancelling again.</p>
+          {% elif step == 'book' %}
+            <p>You can try logging out and then logging in again.</p>
+          {% else %}
+            <p>This may be a temporary problem.</p>
+            <p>You can try logging out and then logging in again.</p>
+          {% endif %}
+          {{ button({
+            text: "Log out",
+            href: "#",
+            classes: "nhsuk-button--secondary nhsapp-button nhsuk-u-margin-top-3"
+          }) }}
+        {% endif %}
+      {% elif showRetry %}
+        <p>This may be a temporary problem.</p>
+        <form method="post" action="/gp-errors/{{ step }}/{{ errorCode }}/retry{{ retryQuery }}">
+          {{ button({
+            text: "Try again",
+            classes: "nhsuk-button--secondary nhsapp-button nhsuk-u-margin-top-3"
+          }) }}
+        </form>
+      {% else %}
+        {% if group.stepGuidance and stepInfo.writes %}
+          <p>{{ stepInfo.notDone }}</p>
+        {% elif checkStrong %}
+          <p>{{ stepInfo.outcomeUnknown }}</p>
+          <p>{{ stepInfo.checkBeforeRetry }}</p>
+        {% elif stepInfo.writes and errorCode != '467' %}
+          <p>{{ stepInfo.unconfirmed }}</p>
+        {% endif %}
+
+        {% if not followOn %}
+          {% for line in group.body %}
+            <p>{{ line }}</p>
+          {% endfor %}
+        {% endif %}
+
+        {% if not checkStrong %}
+          <p>This may be a temporary problem. You can try again later.</p>
+        {% endif %}
+
+        {% if (checkStrong and step == 'book') or (step == 'cancel' and errorCode in ['400', '500', '502', '504']) %}
+          {{ nhsappCard({
+            href: "#",
+            title: "Manage appointments",
+            classes: "nhsuk-u-margin-bottom-3"
+          }) }}
+        {% endif %}
+
+      {% endif %}
+
+      {% if showRequestCard %}
+        <h2 class="nhsuk-heading-m">Other ways to {{ stepInfo.alternative }}</h2>
+        {{ nhsappCard({
+          href: olcLink,
+          title: "Request an appointment",
+          classes: "nhsuk-u-margin-bottom-3" if step == 'book' and errorCode in ['400', '500', '502', '504'] else "nhsuk-u-margin-bottom-5"
+        }) }}
+      {% endif %}
+      <p>{{ stepInfo.requestFollowUp }}</p>
+
+      <h2 class="nhsuk-heading-m">For urgent medical advice</h2>
+      <p>Use <a href="https://111.nhs.uk/">111 online</a> or call 111.</p>
+
+      {% if not showRetry and not (step == 'cancel' and errorCode == '504') %}
+        <h2 class="nhsuk-heading-m">For technical support</h2>
+        <p>Make a note of the error code <strong>{{ codeInfo.appCode }}</strong> and then <a href="https://www.nhs.uk/contact-us/nhs-app-contact-us/">contact the NHS app team</a>.</p>
+      {% endif %}
+
+    </div>
+  </div>
+{% endblock %}
